@@ -1,0 +1,169 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cogniscan Test | Live Cognitive Screening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="test-page">
+    <div class="ambient-bg" aria-hidden="true"></div>
+    <header class="topbar compact">
+        <div class="brand-wrap">
+            <span class="brand-pulse"></span>
+            <a class="brand-link" href="{% url 'index' %}">Cogniscan</a>
+        </div>
+        <div class="topbar-actions">
+            <span id="connection_status" class="status-pill">Checking connection...</span>
+            <button id="assistant_btn" type="button" class="btn ghost">Voice Assistant</button>
+        </div>
+    </header>
+
+    <main class="shell test-shell">
+        <section class="reveal page-intro">
+            <p class="tag">MULTIMODAL SCREENING SESSION</p>
+            <h1>Complete all modules for full fusion score</h1>
+            <p>
+                This prototype is an AI-assisted screening system and not a clinical diagnosis tool.
+            </p>
+        </section>
+
+        <form id="assessmentForm" method="post" action="{% url 'result' %}" enctype="multipart/form-data" class="module-grid">
+            {% csrf_token %}
+
+            <article class="module-card reveal">
+                <div class="module-head">
+                    <h2>1) Voice Input</h2>
+                    <span class="chip">Real Audio Processing</span>
+                </div>
+                <p>Record 6 seconds while describing your morning routine.</p>
+                <div class="control-row">
+                    <button type="button" id="start_recording" class="btn primary">Start Recording</button>
+                    <button type="button" id="stop_recording" class="btn secondary" disabled>Stop</button>
+                </div>
+                <p id="record_status" class="status-text">Recorder idle</p>
+                <div class="meter" id="audio_meter"></div>
+                <audio id="audio_preview" controls hidden></audio>
+                <input type="file" id="audio_file" name="audio" accept="audio/wav,audio/*" hidden>
+            </article>
+
+            <article class="module-card reveal">
+                <div class="module-head">
+                    <h2>2) Camera Capture</h2>
+                    <span class="chip">Basic Face Metrics</span>
+                </div>
+                <p>Face the camera and keep your head in frame.</p>
+                <div class="camera-wrap">
+                    <video id="video" autoplay playsinline muted></video>
+                    <canvas id="capture_canvas" hidden></canvas>
+                </div>
+                <div class="control-row">
+                    <button type="button" id="capture_face" class="btn primary">Capture Face</button>
+                </div>
+                <p id="face_status" class="status-text">Camera starting...</p>
+                <img id="face_preview" alt="Face snapshot preview" hidden>
+                <label for="image_files">Optional: Upload additional images (up to 3)</label>
+                <input type="file" id="image_files" name="image_files" accept="image/*" multiple>
+                <input type="hidden" name="face_snapshot" id="face_snapshot">
+                <input type="hidden" name="face_metrics" id="face_metrics">
+            </article>
+
+            <article class="module-card reveal wide">
+                <div class="module-head">
+                    <h2>3) Symptom & Cognitive Q&A</h2>
+                    <span class="chip">Text + Structured Signals</span>
+                </div>
+                <label for="text_input">Describe your day in at least 2 short sentences</label>
+                <textarea id="text_input" name="text_input" rows="5" placeholder="Example: I woke up at 7, had tea, and called my friend before work..." required></textarea>
+                <div class="qa-grid">
+                    <label>Recent forgetfulness
+                        <select id="q_forgetfulness">
+                            <option value="0">No</option>
+                            <option value="1">Sometimes</option>
+                            <option value="2">Often</option>
+                        </select>
+                    </label>
+                    <label>Confusion in familiar places
+                        <select id="q_confusion">
+                            <option value="0">No</option>
+                            <option value="1">Sometimes</option>
+                            <option value="2">Often</option>
+                        </select>
+                    </label>
+                    <label>Sleep pattern changes
+                        <select id="q_sleep">
+                            <option value="0">No</option>
+                            <option value="1">Some change</option>
+                            <option value="2">Major change</option>
+                        </select>
+                    </label>
+                    <label>Mood shifts
+                        <select id="q_mood">
+                            <option value="0">Stable</option>
+                            <option value="1">Occasional shifts</option>
+                            <option value="2">Frequent shifts</option>
+                        </select>
+                    </label>
+                </div>
+                <input type="hidden" name="qa_payload" id="qa_payload">
+            </article>
+
+            <article class="module-card reveal wide">
+                <div class="module-head">
+                    <h2>4) Mini Cognitive Game Suite</h2>
+                    <span class="chip">Memory + Reaction + Pattern</span>
+                </div>
+                <div class="games-grid">
+                    <div class="game-box">
+                        <h3>Memory Recall</h3>
+                        <p>Memorize these words:</p>
+                        <p id="memory_words" data-words="{{ memory_words|join:',' }}">{{ memory_words|join:', ' }}</p>
+                        <button type="button" id="start_memory" class="btn secondary">Start Memory Timer</button>
+                        <input type="text" id="memory_input" placeholder="Type recalled words">
+                        <p id="memory_status" class="status-text">Press start, observe, then type words from memory.</p>
+                    </div>
+
+                    <div class="game-box">
+                        <h3>Reaction Test</h3>
+                        <p>Click as fast as possible when the panel turns green.</p>
+                        <button type="button" id="start_reaction" class="btn secondary">Start Reaction Test</button>
+                        <button type="button" id="reaction_target" class="reaction-target" aria-label="Reaction target">WAIT</button>
+                        <p id="reaction_result" class="status-text">No reaction result yet.</p>
+                    </div>
+
+                    <div class="game-box">
+                        <h3>Pattern Match</h3>
+                        <p>Remember and re-enter the shown number sequence.</p>
+                        <button type="button" id="start_pattern" class="btn secondary">Generate Sequence</button>
+                        <p id="pattern_sequence" class="sequence-box">----</p>
+                        <input type="text" id="pattern_input" maxlength="8" placeholder="Enter sequence">
+                        <p id="pattern_status" class="status-text">Sequence not started.</p>
+                    </div>
+                </div>
+
+                <input type="hidden" name="memory_score" id="memory_score" value="0">
+                <input type="hidden" name="reaction_time" id="reaction_time" value="0">
+                <input type="hidden" name="pattern_score" id="pattern_score" value="0">
+            </article>
+
+            <article class="module-card reveal wide">
+                <div class="module-head">
+                    <h2>5) Caregiver Alert + Submit</h2>
+                    <span class="chip">Safety Layer</span>
+                </div>
+                <p>Optional: enter caregiver email to receive medium/high risk report.</p>
+                <label for="caregiver_email">Caregiver Email</label>
+                <input type="email" id="caregiver_email" name="caregiver_email" placeholder="caregiver@example.com">
+                <p id="form_status" class="status-text">Complete each module and then submit.</p>
+                <button id="submit_btn" type="submit" class="btn primary large">Generate Gemini Diagnosis Report</button>
+            </article>
+        </form>
+    </main>
+
+    <script src="{% static 'script.js' %}" defer></script>
+</body>
+</html>

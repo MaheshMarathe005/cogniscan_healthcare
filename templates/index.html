@@ -1,0 +1,90 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cogniscan | Multimodal Cognitive Screening</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="landing-page">
+    <div class="ambient-bg" aria-hidden="true"></div>
+    <header class="topbar">
+        <div class="brand-wrap">
+            <span class="brand-pulse"></span>
+            <h1 class="brand">Cogniscan</h1>
+        </div>
+        <a class="btn ghost" href="{% url 'test' %}">Run Live Demo</a>
+    </header>
+
+    <main class="shell">
+        <section class="hero reveal">
+            <p class="tag">AI EARLY SCREENING PROTOTYPE</p>
+            <h2>Send image, audio, and text to Gemini for rapid multimodal cognitive screening.</h2>
+            <p class="subtitle">
+                Cogniscan captures voice behavior, facial snapshot, self-report text, and cognitive micro-games, then combines local scoring with Gemini diagnosis output.
+            </p>
+            <div class="cta-row">
+                <a class="btn primary" href="{% url 'test' %}">Start Screening Test</a>
+                <a class="btn secondary" href="#stack">View Architecture</a>
+            </div>
+            <div class="hero-metrics">
+                <div class="metric-card">
+                    <span class="metric-num" data-counter="4">0</span>
+                    <span class="metric-label">Modalities</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-num" data-counter="7">0</span>
+                    <span class="metric-label">Day Trend Window</span>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-num" data-counter="100">0</span>
+                    <span class="metric-label">Fusion Score Scale</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid-three reveal">
+            <article class="feature-card">
+                <h3>Voice Biomarkers</h3>
+                <p>Audio input is uploaded and analyzed for speech pacing and energy trends.</p>
+            </article>
+            <article class="feature-card">
+                <h3>Image + Face Capture</h3>
+                <p>Live face snapshot and movement signals are shared for multimodal interpretation.</p>
+            </article>
+            <article class="feature-card">
+                <h3>Text + Cognitive Games</h3>
+                <p>Narrative text and mini-games add structured behavioral clues to the diagnosis context.</p>
+            </article>
+        </section>
+
+        <section id="stack" class="architecture reveal">
+            <h3>Architecture Built For Hackathon Judges</h3>
+            <div class="stack-grid">
+                <div class="stack-node">
+                    <h4>Input Layer</h4>
+                    <p>Voice + Camera + Text Q&A + Mini Games</p>
+                </div>
+                <div class="stack-node">
+                    <h4>Processing Layer</h4>
+                    <p>librosa, OpenCV, questionnaire NLP logic, and Gemini multimodal prompt assembly</p>
+                </div>
+                <div class="stack-node">
+                    <h4>Diagnosis Layer</h4>
+                    <p>Gemini API multimodal diagnosis plus local fusion fallback scoring</p>
+                </div>
+                <div class="stack-node">
+                    <h4>Output Layer</h4>
+                    <p>Risk class, confidence, key findings, recommendations, trends, and caregiver alert</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="{% static 'script.js' %}" defer></script>
+</body>
+</html>

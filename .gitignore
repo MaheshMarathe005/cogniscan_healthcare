@@ -1,0 +1,27 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django artifacts
+db.sqlite3
+staticfiles/
+
+# Runtime / local data
+*.log
+*.sqlite3
+data/assessments.json
+
+# Environment files
+.env
+.env.*
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store

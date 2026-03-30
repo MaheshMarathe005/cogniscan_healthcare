@@ -1,0 +1,231 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cogniscan Result | Fusion Risk Report</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+</head>
+<body class="result-page">
+    <div class="ambient-bg" aria-hidden="true"></div>
+    <header class="topbar compact">
+        <div class="brand-wrap">
+            <span class="brand-pulse"></span>
+            <a class="brand-link" href="{% url 'index' %}">Cogniscan</a>
+        </div>
+        <a class="btn ghost" href="{% url 'test' %}">Run Again</a>
+    </header>
+
+    <main class="shell result-shell">
+        <section class="result-banner reveal {% if risk == 'LOW' %}risk-low{% elif risk == 'MEDIUM' %}risk-medium{% else %}risk-high{% endif %}">
+            <div>
+                <p class="tag">FUSION ASSESSMENT COMPLETE</p>
+                <h1>Risk Level: {{ risk }}</h1>
+                <p>Composite Score: <strong>{{ overall_score }}</strong> / 100 | Model Confidence: <strong>{{ confidence }}%</strong></p>
+            </div>
+            <div class="score-meter">
+                <div class="score-meter-fill" data-score="{{ overall_score }}"></div>
+            </div>
+        </section>
+
+        <section class="module-score-grid reveal">
+            <article class="score-card">
+                <h3>Speech Risk</h3>
+                <p>{{ module_scores.speech }}</p>
+            </article>
+            <article class="score-card">
+                <h3>Face Risk</h3>
+                <p>{{ module_scores.face }}</p>
+            </article>
+            <article class="score-card">
+                <h3>Text/Q&A Risk</h3>
+                <p>{{ module_scores.text }}</p>
+            </article>
+            <article class="score-card">
+                <h3>Game Risk</h3>
+                <p>{{ module_scores.cognitive }}</p>
+            </article>
+        </section>
+
+        <section class="dual-grid reveal">
+            <article class="detail-card">
+                <h2>Explainability Insights</h2>
+                <ul class="insight-list">
+                    {% for i in insights %}
+                        <li>{{ i }}</li>
+                    {% endfor %}
+                </ul>
+                {% if speech_features.error %}
+                    <p class="status-text">Audio note: {{ speech_features.error }}</p>
+                {% endif %}
+            </article>
+
+            <article class="detail-card">
+                <h2>Probability Distribution</h2>
+                <div class="prob-row">
+                    <span>Low</span>
+                    <div class="prob-bar"><div data-prob="{{ probabilities.low }}"></div></div>
+                    <span>{{ probabilities.low }}%</span>
+                </div>
+                <div class="prob-row">
+                    <span>Medium</span>
+                    <div class="prob-bar"><div data-prob="{{ probabilities.medium }}"></div></div>
+                    <span>{{ probabilities.medium }}%</span>
+                </div>
+                <div class="prob-row">
+                    <span>High</span>
+                    <div class="prob-bar"><div data-prob="{{ probabilities.high }}"></div></div>
+                    <span>{{ probabilities.high }}%</span>
+                </div>
+            </article>
+        </section>
+
+        <section class="detail-card reveal">
+            <h2>Gemini Multimodal Diagnosis</h2>
+            <p><strong>Summary:</strong> {{ gemini_report.summary }}</p>
+            <p>
+                <strong>Gemini Risk:</strong> {{ gemini_report.risk_level }} |
+                <strong>Confidence:</strong> {{ gemini_report.confidence }}% |
+                <strong>Overall Score:</strong> {{ gemini_report.overall_score }}/100
+            </p>
+            {% if gemini_report.key_findings %}
+                <h3>Key Findings</h3>
+                <ul class="insight-list">
+                    {% for item in gemini_report.key_findings %}
+                        <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if gemini_report.recommendations %}
+                <h3>Recommendations</h3>
+                <ul class="insight-list">
+                    {% for item in gemini_report.recommendations %}
+                        <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if gemini_report.red_flags %}
+                <h3>Red Flags</h3>
+                <ul class="insight-list">
+                    {% for item in gemini_report.red_flags %}
+                        <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if gemini_report.status != 'ok' %}
+                <p class="status-text">Gemini status: {{ gemini_report.status }}{% if gemini_report.error %} ({{ gemini_report.error }}){% endif %}</p>
+            {% endif %}
+            <p class="note">{{ gemini_report.disclaimer }}</p>
+        </section>
+
+        <section class="detail-card reveal">
+            <h2>Weekly Tracking (Last 7 Days)</h2>
+            <canvas id="history_chart" height="140"></canvas>
+        </section>
+
+        <section class="detail-card reveal">
+            <h2>Caregiver Alert Status</h2>
+            <p>{{ caregiver_status }}</p>
+            <p class="note">Clinical disclaimer: This tool provides AI-assisted screening support only and is not a medical diagnosis.</p>
+        </section>
+
+        <div class="result-actions reveal">
+            <a class="btn primary" href="{% url 'test' %}">Retake Assessment</a>
+            <a class="btn secondary" href="{% url 'index' %}">Back to Overview</a>
+        </div>
+    </main>
+
+    <script id="history-data" type="application/json">{{ history_json|safe }}</script>
+    <script>
+        (function applyMeterValues() {
+            var scoreBar = document.querySelector(".score-meter-fill");
+            if (scoreBar) {
+                var scoreValue = Number(scoreBar.getAttribute("data-score") || 0);
+                scoreBar.style.width = Math.max(0, Math.min(100, scoreValue)) + "%";
+            }
+
+            var probBars = document.querySelectorAll(".prob-bar div[data-prob]");
+            probBars.forEach(function (bar) {
+                var value = Number(bar.getAttribute("data-prob") || 0);
+                bar.style.width = Math.max(0, Math.min(100, value)) + "%";
+            });
+        }());
+
+        (function drawHistoryChart() {
+            const canvas = document.getElementById("history_chart");
+            const script = document.getElementById("history-data");
+            if (!canvas || !script) {
+                return;
+            }
+
+            let history = [];
+            try {
+                history = JSON.parse(script.textContent || "[]");
+            } catch (error) {
+                history = [];
+            }
+
+            if (!history.length) {
+                const ctx = canvas.getContext("2d");
+                ctx.fillStyle = "#9bbec9";
+                ctx.font = "16px sans-serif";
+                ctx.fillText("No weekly history yet.", 12, 28);
+                return;
+            }
+
+            const ctx = canvas.getContext("2d");
+            const width = canvas.width;
+            const height = canvas.height;
+            const padding = 22;
+            const graphWidth = width - (padding * 2);
+            const graphHeight = height - (padding * 2);
+
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = "rgba(177, 211, 224, 0.2)";
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i += 1) {
+                const y = padding + ((graphHeight / 4) * i);
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(width - padding, y);
+                ctx.stroke();
+            }
+
+            const points = history.map((item, index) => {
+                const x = padding + ((graphWidth / Math.max(history.length - 1, 1)) * index);
+                const y = padding + graphHeight - ((Math.min(item.score, 100) / 100) * graphHeight);
+                return { x, y, label: item.date, score: item.score };
+            });
+
+            ctx.strokeStyle = "#1ec5b2";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            points.forEach((point, index) => {
+                if (index === 0) {
+                    ctx.moveTo(point.x, point.y);
+                } else {
+                    ctx.lineTo(point.x, point.y);
+                }
+            });
+            ctx.stroke();
+
+            points.forEach((point) => {
+                ctx.fillStyle = "#ff9a50";
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#d7eaf3";
+                ctx.font = "12px sans-serif";
+                ctx.fillText(String(Math.round(point.score)), point.x - 8, point.y - 10);
+                ctx.fillText(point.label, point.x - 14, height - 6);
+            });
+        }());
+    </script>
+    <script src="{% static 'script.js' %}" defer></script>
+</body>
+</html>
